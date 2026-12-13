@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sahan's Kitchen</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #FAF6F0; }
+    .font-display { font-family: 'Fraunces', Georgia, serif; }
+  </style>
+</head>
+<body class="text-stone-800 min-h-screen">
+  <div class="max-w-4xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-5">
+      <div>
+        <h1 class="font-display text-3xl font-bold tracking-tight text-stone-900">🍳 Sahan's Kitchen</h1>
+        <p class="text-sm text-stone-600 mt-1">Your personal recipe shelf — save, scale, and cook anytime</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="export-btn"
+          type="button"
+          class="px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 transition-colors cursor-pointer"
+        >
+          ↓ Export Backup
+        </button>
+        <label
+          for="import-file"
+          class="px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 transition-colors cursor-pointer"
+        >
+          ↑ Import File (.json / .txt)
+        </label>
+        <input id="import-file" type="file" accept=".json,.txt" class="hidden" />
+        <span id="recipe-count" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#F3E5D8] text-[#9A431E]">
+          3 of 3 recipes
+        </span>
+      </div>
+    </header>
+
+    <!-- In-page Status Toast -->
+    <div id="status-banner" class="hidden mb-5 px-4 py-2.5 rounded-lg text-sm font-medium border"></div>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+      <!-- Left Column: Add / Paste Recipe -->
+      <section class="md:col-span-5 bg-white p-5 rounded-xl border border-stone-200 shadow-sm h-fit">
+        <!-- Tabs -->
+        <div class="flex border-b border-stone-200 mb-4">
+          <button
+            id="tab-manual"
+            type="button"
+            class="flex-1 pb-2.5 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A84920] cursor-pointer"
+          >
+            Add Recipe
+          </button>
+          <button
+            id="tab-paste"
+            type="button"
+            class="flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer"
+          >
+            Paste Text
+          </button>
+        </div>
+
+        <!-- Panel 1: Manual Entry Form -->
+        <form id="recipe-form" class="space-y-3">
+          <div>
+            <label for="title" class="block text-xs font-medium text-stone-600 mb-1">Recipe Name</label>
+            <input
+              id="title"
+              type="text"
+              required
+              placeholder="e.g., Dashi Stock"
+              class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C2592B]"
+            />
+          </div>
+
+          <div>
+            <label for="category" class="block text-xs font-medium text-stone-600 mb-1">Category</label>
+            <select
+              id="category"
+              class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#C2592B]"
+            >
+              <option value="Dinner">Dinner</option>
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch">Lunch</option>
+              <option value="Dessert">Dessert</option>
+              <option value="Snack">Snack</option>
+              <option value="Stock / Sauces">Stock / Sauces</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="ingredients" class="block text-xs font-medium text-stone-600 mb-1">Ingredients (one per line)</label>
+            <textarea
+              id="ingredients"
+              rows="3"
+              required
+              placeholder="4 cups water&#10;1 piece kombu&#10;1 cup bonito flakes"
+              class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C2592B]"
+            ></textarea>
+          </div>
+
+          <div>
+            <label for="steps" class="block text-xs font-medium text-stone-600 mb-1">Instructions</label>
+            <textarea
+              id="steps"
+              rows="3"
+              required
+              placeholder="Steep kombu in water, bring just to a simmer, remove kombu, add bonito flakes..."
+              class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C2592B]"
+            ></textarea>
+          </div>
+
+          <div class="flex gap-2">
+            <button
+              id="submit-btn"
+              type="submit"
+              class="flex-1 bg-[#C2592B] hover:bg-[#A84920] text-white font-medium text-sm py-2.5 px-4 rounded-lg transition-colors cursor-pointer"
+            >
+              + Add to Shelf
+            </button>
+            <button
+              id="cancel-edit-btn"
+              type="button"
+              class="hidden px-4 py-2.5 text-sm font-medium rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+
+        <!-- Panel 2: Smart Paste Importer -->
+        <div id="paste-panel" class="hidden space-y-3">
+          <p class="text-xs text-stone-500 leading-relaxed">
+            Paste any recipe from our chats or your notes. We'll sort the title, ingredients, and instructions into the form for you to review.
+          </p>
+          <textarea
+            id="paste-input"
+            rows="8"
+            placeholder="Dashi Stock&#10;&#10;Ingredients:&#10;- 4 cups water&#10;- 1 piece dried kombu&#10;- 1 cup bonito flakes&#10;&#10;Instructions:&#10;Soak kombu in water for 20 minutes, bring just to a simmer, remove kombu, then steep bonito flakes for 2 minutes and strain."
+            class="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C2592B]"
+          ></textarea>
+          <button
+            id="parse-btn"
+            type="button"
+            class="w-full bg-stone-800 hover:bg-stone-900 text-white font-medium text-sm py-2.5 px-4 rounded-lg transition-colors cursor-pointer"
+          >
+            Sort into Form →
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column: Search, Filter & Recipe Shelf -->
+      <section class="md:col-span-7 space-y-4">
+        <div class="bg-white p-4 rounded-xl border border-stone-200 shadow-sm space-y-3">
+          <div class="relative">
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search by recipe name or ingredient..."
+              class="w-full pl-9 pr-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C2592B]"
+            />
+            <span class="absolute left-3 top-2.5 text-stone-400 text-sm pointer-events-none">🔍</span>
+          </div>
+
+          <div id="category-filters" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="recipe-list" class="space-y-3"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "my_recipe_organizer_v1";
+    const CATEGORIES = ["All", "Breakfast", "Lunch", "Dinner", "Snack", "Stock / Sauces", "Dessert"];
+
+    const DEFAULT_RECIPES = [
+      {
+        id: 1,
+        title: "Garlic Butter Pasta",
+        category: "Dinner",
+        ingredients: ["8 oz spaghetti", "3 tbsp butter", "4 cloves garlic, minced", "1/4 cup grated Parmesan", "Salt & black pepper"],
+        steps: "Boil spaghetti in salted water until al dente. Melt butter in a pan over medium-low heat, sauté garlic for 1 minute, then toss in pasta with a splash of pasta water and Parmesan."
+      },
+      {
+        id: 2,
+        title: "Berry Yogurt Bowl",
+        category: "Breakfast",
+        ingredients: ["1 cup Greek yogurt", "1/2 cup mixed berries", "2 tbsp granola", "1 tsp honey"],
+        steps: "Spoon Greek yogurt into a bowl. Top with berries, granola, and a drizzle of honey."
+      },
+      {
+        id: 3,
+        title: "10-Minute Caprese Toast",
+        category: "Lunch",
+        ingredients: ["2 slices sourdough bread", "4 slices fresh mozzarella", "1 ripe tomato, sliced", "Fresh basil leaves", "1 tbsp balsamic glaze"],
+        steps: "Toast the sourdough until golden. Layer with mozzarella, tomato slices, and basil, then drizzle with balsamic glaze."
+      }
+    ];
+
+    function loadRecipes() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+      return [...DEFAULT_RECIPES];
+    }
+
+    function saveRecipes() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    let recipes = loadRecipes();
+    let selectedId = recipes.length > 0 ? recipes[0].id : null;
+    let editingId = null;
+    const scaleById = {};
+    let searchQuery = "";
+    let activeCategory = "All";
+    let statusTimer = null;
+
+    function showStatus(message, isError = false) {
+      const banner = document.getElementById("status-banner");
+      banner.textContent = message;
+      banner.className = isError
+        ? "mb-5 px-4 py-2.5 rounded-lg text-sm font-medium border bg-red-50 border-red-200 text-red-700"
+        : "mb-5 px-4 py-2.5 rounded-lg text-sm font-medium border bg-emerald-50 border-emerald-200 text-emerald-800";
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(() => {
+        banner.className = "hidden";
+      }, 4500);
+    }
+
+    function switchTab(mode) {
+      const manualForm = document.getElementById("recipe-form");
+      const pastePanel = document.getElementById("paste-panel");
+      const tabManual = document.getElementById("tab-manual");
+      const tabPaste = document.getElementById("tab-paste");
+
+      if (mode === "manual") {
+        manualForm.classList.remove("hidden");
+        pastePanel.classList.add("hidden");
+        tabManual.className = "flex-1 pb-2.5 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A84920] cursor-pointer";
+        tabPaste.className = "flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer";
+      } else {
+        manualForm.classList.add("hidden");
+        pastePanel.classList.remove("hidden");
+        tabPaste.className = "flex-1 pb-2.5 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A84920] cursor-pointer";
+        tabManual.className = "flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer";
+      }
+    }
+
+    // Parse pasted or uploaded plain-text recipes into title, ingredients, and steps
+    function parseRecipeText(rawText) {
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+
+      if (lines.length === 0) return null;
+
+      const title = lines[0].replace(/^#+\s*/, "");
+      let mode = "unknown";
+      const ingredients = [];
+      const steps = [];
+
+      const isStepHeader = (l) => {
+        const norm = l.toLowerCase().replace(/[:#*]/g, "").trim();
+        return norm === "instructions" || norm === "steps" || norm === "directions" || norm === "method";
+      };
+      const isIngredientHeader = (l) => {
+        const norm = l.toLowerCase().replace(/[:#*]/g, "").trim();
+        return norm === "ingredients" || norm === "ingredient";
+      };
+      const hasStepHeaderLater = lines.slice(1).some(isStepHeader);
+
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+
+        if (isIngredientHeader(line)) {
+          mode = "ingredients";
+          continue;
+        }
+        if (isStepHeader(line)) {
+          mode = "steps";
+          continue;
+        }
+
+        const cleanedLine = line.replace(/^[-*•]\s+/, "");
+        if (mode === "ingredients") {
+          ingredients.push(cleanedLine);
+        } else if (mode === "steps") {
+          steps.push(cleanedLine);
+        } else if (hasStepHeaderLater || /^[-*•]/.test(line) || /^[\d¼½¾⅓⅔]/.test(cleanedLine)) {
+          ingredients.push(cleanedLine);
+        } else {
+          steps.push(cleanedLine);
+        }
+      }
+
+      return {
+        title,
+        ingredients: ingredients.join("\n"),
+        steps: steps.join("\n")
+      };
+    }
+
+    function fillFormFromParsed(parsed) {
+      document.getElementById("title").value = parsed.title || "";
+      document.getElementById("ingredients").value = parsed.ingredients || "";
+      document.getElementById("steps").value = parsed.steps || "";
+      switchTab("manual");
+      showStatus("Recipe sorted into the form! Pick a category and click '+ Add to Shelf'.");
+    }
+
+    function getFilteredRecipes() {
+      const q = searchQuery.trim().toLowerCase();
+      return recipes.filter((recipe) => {
+        const matchesCategory = activeCategory === "All" || recipe.category === activeCategory;
+        if (!matchesCategory) return false;
+        if (!q) return true;
+
+        const inTitle = recipe.title.toLowerCase().includes(q);
+        const inIngredients = recipe.ingredients.some((ing) => ing.toLowerCase().includes(q));
+        const inCategory = recipe.category.toLowerCase().includes(q);
+        return inTitle || inIngredients || inCategory;
+      });
+    }
+
+    function renderFilters() {
+      const container = document.getElementById("category-filters");
+      container.innerHTML = CATEGORIES.map((cat) => {
+        return `<button type="button" data-cat="${escapeHtml(cat)}" class="filter-btn">${escapeHtml(cat)}</button>`;
+      }).join("");
+
+      container.querySelectorAll(".filter-btn").forEach((btn) => {
+        const cat = btn.getAttribute("data-cat");
+        if (cat === activeCategory) {
+          btn.className = "filter-btn text-xs font-medium px-2.5 py-1 rounded-full border transition-colors cursor-pointer bg-[#C2592B] text-white border-[#C2592B]";
+        } else {
+          btn.className = "filter-btn text-xs font-medium px-2.5 py-1 rounded-full border transition-colors cursor-pointer bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200";
+        }
+        btn.addEventListener("click", () => {
+          activeCategory = cat;
+          renderFilters();
+          renderRecipes();
+        });
+      });
+    }
+
+    function renderRecipes() {
+      const listEl = document.getElementById("recipe-list");
+      const countEl = document.getElementById("recipe-count");
+      const filtered = getFilteredRecipes();
+
+      countEl.textContent = `${filtered.length} of ${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}`;
+      listEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-xl border border-stone-200 p-8 text-center text-sm text-stone-500">
+            No recipes match your search. Try clearing the search box or switching categories.
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach((recipe) => {
+        const isOpen = recipe.id === selectedId;
+        const card = document.createElement("article");
+        card.className = "bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden transition-all";
+
+        card.innerHTML = `
+          <button
+            type="button"
+            data-id="${recipe.id}"
+            class="toggle-btn w-full text-left px-5 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors cursor-pointer"
+          >
+            <div>
+              <span class="inline-block text-xs font-medium px-2 py-0.5 rounded bg-stone-100 text-stone-600 mb-1">
+                ${escapeHtml(recipe.category)}
+              </span>
+              <h3 class="font-display text-lg font-semibold text-stone-900">${escapeHtml(recipe.title)}</h3>
+            </div>
+            <span class="text-stone-400 text-sm font-medium">${isOpen ? "Hide ▲" : "View ▼"}</span>
+          </button>
+          ${
+            isOpen
+              ? `
+            <div class="px-5 pb-5 pt-2 border-t border-stone-100 bg-stone-50/50 space-y-3">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h4 class="text-xs font-semibold uppercase tracking-wide text-stone-500">Ingredients</h4>
+                  <div class="flex items-center gap-1">
+                    ${[0.5, 1, 2, 3].map((mult) => {
+                      const currentScale = scaleById[recipe.id] || 1;
+                      const activeCls = currentScale === mult
+                        ? "bg-[#C2592B] text-white border-[#C2592B]"
+                        : "bg-white text-stone-600 border-stone-200 hover:bg-stone-100";
+                      return `<button type="button" data-scale-id="${recipe.id}" data-scale-val="${mult}" class="scale-btn px-2 py-0.5 text-xs font-medium rounded border transition-colors cursor-pointer ${activeCls}">${mult}x</button>`;
+                    }).join("")}
+                  </div>
+                </div>
+                <ul class="list-disc list-inside text-sm text-stone-700 space-y-1">
+                  ${recipe.ingredients.map((item) => `<li>${escapeHtml(scaleIngredient(item, scaleById[recipe.id] || 1))}</li>`).join("")}
+                </ul>
+              </div>
+              <div>
+                <h4 class="text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">Instructions</h4>
+                <p class="text-sm text-stone-700 leading-relaxed whitespace-pre-line">${escapeHtml(recipe.steps)}</p>
+              </div>
+              <div class="pt-2 flex justify-end gap-4">
+                <button
+                  type="button"
+                  data-edit-id="${recipe.id}"
+                  class="edit-btn text-xs font-medium text-[#B34E24] hover:text-[#8E3C1A] hover:underline cursor-pointer"
+                >
+                  Edit recipe
+                </button>
+                <button
+                  type="button"
+                  data-delete-id="${recipe.id}"
+                  class="delete-btn text-xs font-medium text-red-600 hover:text-red-700 hover:underline cursor-pointer"
+                >
+                  Remove recipe
+                </button>
+              </div>
+            </div>
+          `
+              : ""
+          }
+        `;
+        listEl.appendChild(card);
+      });
+
+      document.querySelectorAll(".toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-id"));
+          selectedId = selectedId === id ? null : id;
+          renderRecipes();
+        });
+      });
+
+      document.querySelectorAll(".scale-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-scale-id"));
+          const val = Number(btn.getAttribute("data-scale-val"));
+          scaleById[id] = val;
+          renderRecipes();
+        });
+      });
+
+      document.querySelectorAll(".edit-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-edit-id"));
+          const recipe = recipes.find((r) => r.id === id);
+          if (!recipe) return;
+          editingId = id;
+          document.getElementById("title").value = recipe.title;
+          document.getElementById("category").value = recipe.category;
+          document.getElementById("ingredients").value = recipe.ingredients.join("\n");
+          document.getElementById("steps").value = recipe.steps;
+          document.getElementById("submit-btn").textContent = "Save Changes";
+          document.getElementById("cancel-edit-btn").classList.remove("hidden");
+          switchTab("manual");
+          document.getElementById("recipe-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      });
+
+      document.querySelectorAll(".delete-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-delete-id"));
+          recipes = recipes.filter((r) => r.id !== id);
+          if (selectedId === id) selectedId = null;
+          if (editingId === id) resetEditState();
+          saveRecipes();
+          renderRecipes();
+        });
+      });
+    }
+
+    function formatScaledNumber(val) {
+      const whole = Math.floor(val + 1e-9);
+      const frac = val - whole;
+      const common = [
+        [0, ""],
+        [0.25, "1/4"],
+        [1 / 3, "1/3"],
+        [0.5, "1/2"],
+        [2 / 3, "2/3"],
+        [0.75, "3/4"]
+      ];
+      for (const [target, label] of common) {
+        if (Math.abs(frac - target) < 0.02) {
+          if (whole === 0 && label === "") return "0";
+          if (whole === 0) return label;
+          if (label === "") return String(whole);
+          return `${whole} ${label}`;
+        }
+      }
+      return Number(val.toFixed(2)).toString();
+    }
+
+    function scaleIngredient(line, multiplier) {
+      if (multiplier === 1) return line;
+      // Match leading mixed number (e.g., "1 1/2"), fraction ("1/4"), or decimal/integer ("4", "1.5")
+      const match = line.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(\s+.*)$/);
+      if (!match) return line;
+
+      const rawNum = match[1].trim();
+      const rest = match[2];
+      let value = 0;
+
+      if (rawNum.includes(" ")) {
+        const [w, f] = rawNum.split(/\s+/);
+        const [num, den] = f.split("/").map(Number);
+        value = Number(w) + (den ? num / den : 0);
+      } else if (rawNum.includes("/")) {
+        const [num, den] = rawNum.split("/").map(Number);
+        value = den ? num / den : 0;
+      } else {
+        value = Number(rawNum);
+      }
+
+      if (!value || Number.isNaN(value)) return line;
+      return `${formatScaledNumber(value * multiplier)}${rest}`;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Event Listeners
+    document.getElementById("tab-manual").addEventListener("click", () => switchTab("manual"));
+    document.getElementById("tab-paste").addEventListener("click", () => switchTab("paste"));
+
+    document.getElementById("parse-btn").addEventListener("click", () => {
+      const raw = document.getElementById("paste-input").value;
+      const parsed = parseRecipeText(raw);
+      if (!parsed) {
+        showStatus("Paste a recipe first before sorting.", true);
+        return;
+      }
+      document.getElementById("paste-input").value = "";
+      fillFormFromParsed(parsed);
+    });
+
+    document.getElementById("export-btn").addEventListener("click", () => {
+      const dataStr = JSON.stringify(recipes, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "my-recipes-backup.json";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showStatus(`Exported ${recipes.length} recipes to my-recipes-backup.json.`);
+    });
+
+    document.getElementById("import-file").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target.result;
+        if (file.name.toLowerCase().endsWith(".json")) {
+          try {
+            const imported = JSON.parse(content);
+            if (!Array.isArray(imported)) throw new Error("Invalid format");
+            const validItems = imported.filter(
+              (item) => item && typeof item.title === "string" && Array.isArray(item.ingredients) && typeof item.steps === "string"
+            );
+            if (validItems.length === 0) {
+              showStatus("No valid recipes found in that JSON file.", true);
+              return;
+            }
+            const existingIds = new Set(recipes.map((r) => r.id));
+            let addedCount = 0;
+            validItems.forEach((item, idx) => {
+              const newId = item.id && !existingIds.has(item.id) ? item.id : Date.now() + idx;
+              existingIds.add(newId);
+              recipes.unshift({
+                id: newId,
+                title: item.title,
+                category: item.category || "Dinner",
+                ingredients: item.ingredients,
+                steps: item.steps
+              });
+              addedCount++;
+            });
+            saveRecipes();
+            selectedId = recipes[0].id;
+            renderRecipes();
+            showStatus(`Imported ${addedCount} ${addedCount === 1 ? "recipe" : "recipes"} from ${file.name}.`);
+          } catch (err) {
+            showStatus("Could not read that JSON backup file.", true);
+          }
+        } else {
+          const parsed = parseRecipeText(content);
+          if (!parsed) {
+            showStatus("That text file appears to be empty.", true);
+            return;
+          }
+          fillFormFromParsed(parsed);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    });
+
+    document.getElementById("search-input").addEventListener("input", (event) => {
+      searchQuery = event.target.value;
+      renderRecipes();
+    });
+
+    function resetEditState() {
+      editingId = null;
+      document.getElementById("recipe-form").reset();
+      document.getElementById("submit-btn").textContent = "+ Add to Shelf";
+      document.getElementById("cancel-edit-btn").classList.add("hidden");
+    }
+
+    document.getElementById("cancel-edit-btn").addEventListener("click", () => {
+      resetEditState();
+      showStatus("Edit cancelled.");
+    });
+
+    document.getElementById("recipe-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const title = document.getElementById("title").value.trim();
+      const category = document.getElementById("category").value;
+      const ingredientsRaw = document.getElementById("ingredients").value;
+      const steps = document.getElementById("steps").value.trim();
+
+      const ingredients = ingredientsRaw
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+
+      if (!title || ingredients.length === 0 || !steps) return;
+
+      if (editingId !== null) {
+        const index = recipes.findIndex((r) => r.id === editingId);
+        if (index !== -1) {
+          recipes[index] = { id: editingId, title, category, ingredients, steps };
+          selectedId = editingId;
+        }
+        saveRecipes();
+        resetEditState();
+        renderRecipes();
+        showStatus(`Updated "${title}"!`);
+        return;
+      }
+
+      const newRecipe = {
+        id: Date.now(),
+        title,
+        category,
+        ingredients,
+        steps
+      };
+
+      recipes.unshift(newRecipe);
+      saveRecipes();
+      selectedId = newRecipe.id;
+      activeCategory = "All";
+      searchQuery = "";
+      document.getElementById("search-input").value = "";
+      resetEditState();
+      renderFilters();
+      renderRecipes();
+      showStatus(`Added "${title}" to your shelf!`);
+    });
+
+    // Initial draw
+    renderFilters();
+    renderRecipes();
+  </script>
+</body>
+</html>
