@@ -62,6 +62,13 @@
           >
             Paste Text
           </button>
+          <button
+            id="tab-info"
+            type="button"
+            class="flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer"
+          >
+            Info
+          </button>
         </div>
 
         <!-- Panel 1: Manual Entry Form -->
@@ -151,6 +158,51 @@
             Sort into Form →
           </button>
         </div>
+
+        <!-- Panel 3: Info & Backup Guide -->
+        <div id="info-panel" class="hidden space-y-4 text-xs text-stone-600 leading-relaxed">
+          <div class="p-3 rounded-lg bg-[#FAF6F0] border border-stone-200">
+            <h3 class="text-sm font-semibold text-stone-900 mb-1">How Your Recipes Are Saved</h3>
+            <p>
+              Your recipes are stored locally in this browser's storage (<code class="text-stone-800">localStorage</code>). Clearing browser data will erase them, so use <strong>Export Backup</strong> regularly.
+            </p>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[#FAF6F0] border border-stone-200">
+            <h3 class="text-sm font-semibold text-stone-900 mb-1">When to Use Import File</h3>
+            <ul class="list-disc list-inside space-y-1 mt-1">
+              <li><strong>Restore or move devices (<code class="text-stone-800">.json</code>):</strong> Load a backup file you exported earlier if you switch phones, open the app on another computer, or clear your browser data.</li>
+              <li><strong>Add a saved text recipe (<code class="text-stone-800">.txt</code>):</strong> Upload a plain-text recipe file from your device to sort its title, ingredients, and steps straight into the form.</li>
+            </ul>
+          </div>
+
+          <div class="p-3 rounded-lg bg-amber-50/70 border border-amber-200 text-stone-700">
+            <h3 class="text-sm font-semibold text-stone-900 mb-1">Backup File Caveat</h3>
+            <p>
+              Each time you tap <strong>Export Backup</strong>, your browser saves a new dated file (e.g., <code class="text-stone-800">sahans-kitchen-2026-12-13.json</code>) instead of overwriting previous exports. Older backups will pile up over time, so remember to delete old files occasionally to keep your Downloads folder tidy.
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            <h3 class="text-sm font-semibold text-stone-900">Deleting Old Backups</h3>
+            <div>
+              <p class="font-semibold text-stone-800">Android</p>
+              <ol class="list-decimal list-inside space-y-0.5 mt-0.5">
+                <li>Open the <strong>Files</strong> app (or <strong>Files by Google</strong>).</li>
+                <li>Tap <strong>Downloads</strong>.</li>
+                <li>Touch and hold (or tap <strong>⋮</strong> next to) older <code class="text-stone-800">sahans-kitchen-*.json</code> files, then tap <strong>Delete</strong>.</li>
+              </ol>
+            </div>
+            <div>
+              <p class="font-semibold text-stone-800">iPhone / iPad (iOS)</p>
+              <ol class="list-decimal list-inside space-y-0.5 mt-0.5">
+                <li>Open the <strong>Files</strong> app.</li>
+                <li>Tap <strong>Browse</strong> → <strong>Downloads</strong>.</li>
+                <li>Tap <strong>Select</strong> (top right), choose older <code class="text-stone-800">sahans-kitchen-*.json</code> files, and tap the <strong>Trash</strong> icon.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Right Column: Search, Filter & Recipe Shelf -->
@@ -231,7 +283,10 @@
     let recipes = loadRecipes();
     let selectedId = recipes.length > 0 ? recipes[0].id : null;
     let editingId = null;
+    let confirmDeleteId = null;
     const scaleById = {};
+    const checkedIngredients = {};
+    const checkedSteps = {};
     let searchQuery = "";
     let activeCategory = "All";
     let statusTimer = null;
@@ -249,22 +304,24 @@
     }
 
     function switchTab(mode) {
-      const manualForm = document.getElementById("recipe-form");
-      const pastePanel = document.getElementById("paste-panel");
-      const tabManual = document.getElementById("tab-manual");
-      const tabPaste = document.getElementById("tab-paste");
+      const panels = {
+        manual: document.getElementById("recipe-form"),
+        paste: document.getElementById("paste-panel"),
+        info: document.getElementById("info-panel")
+      };
+      const tabs = {
+        manual: document.getElementById("tab-manual"),
+        paste: document.getElementById("tab-paste"),
+        info: document.getElementById("tab-info")
+      };
 
-      if (mode === "manual") {
-        manualForm.classList.remove("hidden");
-        pastePanel.classList.add("hidden");
-        tabManual.className = "flex-1 pb-2.5 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A84920] cursor-pointer";
-        tabPaste.className = "flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer";
-      } else {
-        manualForm.classList.add("hidden");
-        pastePanel.classList.remove("hidden");
-        tabPaste.className = "flex-1 pb-2.5 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A84920] cursor-pointer";
-        tabManual.className = "flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer";
-      }
+      Object.keys(panels).forEach((key) => {
+        const isActive = key === mode;
+        panels[key].classList.toggle("hidden", !isActive);
+        tabs[key].className = isActive
+          ? "flex-1 pb-2.5 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A8492B] cursor-pointer".replace("#A8492B", "#A84920")
+          : "flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer";
+      });
     }
 
     // Parse pasted or uploaded plain-text recipes into title, ingredients, and steps
@@ -318,7 +375,7 @@
       return {
         title,
         ingredients: ingredients.join("\n"),
-        steps: steps.join("\n")
+        steps: steps.join("\n\n")
       };
     }
 
@@ -418,15 +475,26 @@
                     }).join("")}
                   </div>
                 </div>
-                <ul class="list-disc list-inside text-sm text-stone-700 space-y-1">
-                  ${recipe.ingredients.map((item) => `<li>${escapeHtml(scaleIngredient(item, scaleById[recipe.id] || 1))}</li>`).join("")}
+                <ul class="space-y-1">
+                  ${recipe.ingredients.map((item, idx) => {
+                    const ingKey = `${recipe.id}:${idx}`;
+                    const isChecked = !!checkedIngredients[ingKey];
+                    const textCls = isChecked ? "line-through text-stone-400" : "text-stone-700";
+                    const mark = isChecked ? "☑" : "☐";
+                    return `<li>
+                      <button type="button" data-ing-key="${ingKey}" class="ing-toggle-btn w-full text-left flex items-start gap-2 text-sm py-0.5 cursor-pointer hover:text-stone-900 ${textCls}">
+                        <span class="text-xs mt-0.5 text-stone-400">${mark}</span>
+                        <span>${escapeHtml(scaleIngredient(item, scaleById[recipe.id] || 1))}</span>
+                      </button>
+                    </li>`;
+                  }).join("")}
                 </ul>
               </div>
               <div>
                 <h4 class="text-xs font-semibold uppercase tracking-wide text-stone-500 mb-1.5">Instructions</h4>
-                <p class="text-sm text-stone-700 leading-relaxed whitespace-pre-line">${escapeHtml(recipe.steps)}</p>
+                ${formatStepsHtml(recipe.steps, recipe.id)}
               </div>
-              <div class="pt-2 flex justify-end gap-4">
+              <div class="pt-2 flex justify-end items-center gap-4">
                 <button
                   type="button"
                   data-edit-id="${recipe.id}"
@@ -434,13 +502,31 @@
                 >
                   Edit recipe
                 </button>
-                <button
-                  type="button"
-                  data-delete-id="${recipe.id}"
-                  class="delete-btn text-xs font-medium text-red-600 hover:text-red-700 hover:underline cursor-pointer"
-                >
-                  Remove recipe
-                </button>
+                ${
+                  confirmDeleteId === recipe.id
+                    ? `<span class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          data-confirm-delete-id="${recipe.id}"
+                          class="confirm-delete-btn text-xs font-semibold text-white bg-red-600 hover:bg-red-700 px-2.5 py-1 rounded cursor-pointer"
+                        >
+                          Confirm remove?
+                        </button>
+                        <button
+                          type="button"
+                          class="cancel-delete-btn text-xs text-stone-500 hover:text-stone-700 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </span>`
+                    : `<button
+                        type="button"
+                        data-delete-id="${recipe.id}"
+                        class="delete-btn text-xs font-medium text-red-600 hover:text-red-700 hover:underline cursor-pointer"
+                      >
+                        Remove recipe
+                      </button>`
+                }
               </div>
             </div>
           `
@@ -454,6 +540,7 @@
         btn.addEventListener("click", () => {
           const id = Number(btn.getAttribute("data-id"));
           selectedId = selectedId === id ? null : id;
+          confirmDeleteId = null;
           renderRecipes();
         });
       });
@@ -484,14 +571,47 @@
         });
       });
 
+      document.querySelectorAll(".ing-toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-ing-key");
+          checkedIngredients[key] = !checkedIngredients[key];
+          renderRecipes();
+        });
+      });
+
+      document.querySelectorAll(".step-toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-step-key");
+          checkedSteps[key] = !checkedSteps[key];
+          renderRecipes();
+        });
+      });
+
       document.querySelectorAll(".delete-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const id = Number(btn.getAttribute("data-delete-id"));
+          confirmDeleteId = Number(btn.getAttribute("data-delete-id"));
+          renderRecipes();
+        });
+      });
+
+      document.querySelectorAll(".cancel-delete-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          confirmDeleteId = null;
+          renderRecipes();
+        });
+      });
+
+      document.querySelectorAll(".confirm-delete-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-confirm-delete-id"));
+          const target = recipes.find((r) => r.id === id);
           recipes = recipes.filter((r) => r.id !== id);
           if (selectedId === id) selectedId = null;
           if (editingId === id) resetEditState();
+          confirmDeleteId = null;
           saveRecipes();
           renderRecipes();
+          if (target) showStatus(`Removed "${target.title}".`);
         });
       });
     }
@@ -573,9 +693,42 @@
       return div.innerHTML;
     }
 
+    function formatStepsHtml(stepsText, recipeId) {
+      const paragraphs = stepsText
+        .split(/\n+/)
+        .map((s) => s.trim().replace(/^\d+[.)]\s+/, ""))
+        .filter((s) => s.length > 0);
+
+      if (paragraphs.length <= 1) {
+        const stepKey = `${recipeId}:0`;
+        const isDone = !!checkedSteps[stepKey];
+        const cls = isDone ? "line-through text-stone-400" : "text-stone-700";
+        return `<button type="button" data-step-key="${stepKey}" class="step-toggle-btn w-full text-left text-sm leading-relaxed cursor-pointer hover:text-stone-900 ${cls}">${escapeHtml(stepsText)}</button>`;
+      }
+
+      return `<ol class="space-y-3">
+        ${paragraphs
+          .map((step, idx) => {
+            const stepKey = `${recipeId}:${idx}`;
+            const isDone = !!checkedSteps[stepKey];
+            const textCls = isDone ? "line-through text-stone-400" : "text-stone-700";
+            const badgeCls = isDone ? "bg-stone-200 text-stone-500" : "bg-[#F3E5D8] text-[#9A431E]";
+            return `
+          <li>
+            <button type="button" data-step-key="${stepKey}" class="step-toggle-btn w-full text-left flex gap-3 text-sm leading-relaxed cursor-pointer hover:text-stone-900 ${textCls}">
+              <span class="shrink-0 w-5 h-5 rounded-full text-xs font-semibold flex items-center justify-center mt-0.5 ${badgeCls}">${isDone ? "✓" : idx + 1}</span>
+              <span>${escapeHtml(step)}</span>
+            </button>
+          </li>`;
+          })
+          .join("")}
+      </ol>`;
+    }
+
     // Event Listeners
     document.getElementById("tab-manual").addEventListener("click", () => switchTab("manual"));
     document.getElementById("tab-paste").addEventListener("click", () => switchTab("paste"));
+    document.getElementById("tab-info").addEventListener("click", () => switchTab("info"));
 
     document.getElementById("parse-btn").addEventListener("click", () => {
       const raw = document.getElementById("paste-input").value;
@@ -594,12 +747,15 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "my-recipes-backup.json";
+      const now = new Date();
+      const dateStamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const filename = `sahans-kitchen-${dateStamp}.json`;
+      link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showStatus(`Exported ${recipes.length} recipes to my-recipes-backup.json.`);
+      showStatus(`Exported ${recipes.length} recipes to ${filename}.`);
     });
 
     document.getElementById("import-file").addEventListener("change", (event) => {
@@ -621,10 +777,18 @@
               return;
             }
             const existingIds = new Set(recipes.map((r) => r.id));
+            const existingTitles = new Set(recipes.map((r) => r.title.trim().toLowerCase()));
             let addedCount = 0;
+            let skippedCount = 0;
             validItems.forEach((item, idx) => {
-              const newId = item.id && !existingIds.has(item.id) ? item.id : Date.now() + idx;
+              const normTitle = item.title.trim().toLowerCase();
+              if ((item.id && existingIds.has(item.id)) || existingTitles.has(normTitle)) {
+                skippedCount++;
+                return;
+              }
+              const newId = item.id || (Date.now() + idx);
               existingIds.add(newId);
+              existingTitles.add(normTitle);
               recipes.unshift({
                 id: newId,
                 title: item.title,
@@ -635,9 +799,14 @@
               addedCount++;
             });
             saveRecipes();
-            selectedId = recipes[0].id;
+            if (recipes.length > 0) selectedId = recipes[0].id;
             renderRecipes();
-            showStatus(`Imported ${addedCount} ${addedCount === 1 ? "recipe" : "recipes"} from ${file.name}.`);
+            if (addedCount === 0) {
+              showStatus(`All ${skippedCount} recipes in ${file.name} are already on your shelf.`);
+            } else {
+              const skipNote = skippedCount > 0 ? ` (${skippedCount} ${skippedCount === 1 ? "duplicate" : "duplicates"} skipped)` : "";
+              showStatus(`Imported ${addedCount} ${addedCount === 1 ? "recipe" : "recipes"} from ${file.name}${skipNote}.`);
+            }
           } catch (err) {
             showStatus("Could not read that JSON backup file.", true);
           }
