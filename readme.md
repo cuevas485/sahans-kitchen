@@ -6,11 +6,12 @@ A personal, single-file recipe organizer built to save, search, scale, and cook 
 
 ## Features
 
-- **Add & Edit Recipes:** Save dishes with a title, category (`Breakfast`, `Lunch`, `Dinner`, `Snack`, `Stock / Sauces`, `Dessert`), ingredients, and step-by-step instructions.
-- **Smart Paste Importer:** Paste plain-text recipes from chats or notes and automatically sort the title, ingredients, and instructions into the form.
+- **Add, Edit & Safely Remove Recipes:** Save dishes with a title, category (`Mains`, `Sides`, `Snack`, `Stock / Sauces`, `Seasonings / Marinades`, `Dessert`), ingredients, and step-by-step instructions, with two-tap delete confirmation to prevent accidental removal.
+- **Smart Paste Importer:** Paste plain-text recipes from chats or notes and sort the title, ingredients, and spaced-out steps directly into the form.
+- **Cooking Checklists:** Tap any ingredient or instruction step on an open recipe card to cross it off while you cook.
+- **Serving-Size Multiplier:** Scale ingredient quantities (`0.5x`, `1x`, `2x`, `3x`) with support for whole numbers, decimals, ASCII fractions (`1/4`), and Unicode fractions (`¼`, `½`, `¾`, etc.).
 - **Instant Search & Filtering:** Filter by category pills or search in real time by recipe name or ingredient.
-- **Serving-Size Multiplier:** Scale ingredient quantities (`0.5x`, `1x`, `2x`, `3x`) on any recipe card with automatic cooking-fraction formatting.
-- **Local Saving & File Backups:** Automatically saves recipes in your browser's `localStorage`, with **Export Backup** (`.json`) and **Import File** (`.json` / `.txt`) support.
+- **Local Saving & File Backups:** Automatically saves recipes in browser `localStorage`, exports dated `.json` backups (`sahans-kitchen-YYYY-MM-DD.json`), imports `.json` backups (skipping duplicates) or `.txt` recipe files, and includes a built-in **Info** tab with Android and iOS cleanup instructions.
 
 ## How It's Built
 
