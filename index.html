@@ -12,7 +12,7 @@
   </style>
 </head>
 <body class="text-stone-800 min-h-screen">
-  <div class="max-w-4xl mx-auto px-4 py-8">
+  <div class="max-w-3xl mx-auto px-4 py-8">
     <!-- Header -->
     <header class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-5">
       <div>
@@ -43,36 +43,73 @@
     <!-- In-page Status Toast -->
     <div id="status-banner" class="hidden mb-5 px-4 py-2.5 rounded-lg text-sm font-medium border"></div>
 
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
-      <!-- Left Column: Add / Paste Recipe -->
-      <section class="md:col-span-5 bg-white p-5 rounded-xl border border-stone-200 shadow-sm h-fit">
-        <!-- Tabs -->
-        <div class="flex border-b border-stone-200 mb-4">
-          <button
-            id="tab-manual"
-            type="button"
-            class="flex-1 pb-2.5 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A84920] cursor-pointer"
-          >
-            Add Recipe
-          </button>
-          <button
-            id="tab-paste"
-            type="button"
-            class="flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer"
-          >
-            Paste Text
-          </button>
-          <button
-            id="tab-info"
-            type="button"
-            class="flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer"
-          >
-            Info
-          </button>
+    <!-- Main Navigation Tabs -->
+    <nav class="flex border-b border-stone-200 mb-6 bg-white rounded-t-xl px-2 pt-1 shadow-sm border border-b-0">
+      <button
+        id="tab-shelf"
+        type="button"
+        class="flex-1 py-3 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A84920] cursor-pointer"
+      >
+        Shelf
+      </button>
+      <button
+        id="tab-manual"
+        type="button"
+        class="flex-1 py-3 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer"
+      >
+        Add Recipe
+      </button>
+
+      <button
+        id="tab-info"
+        type="button"
+        class="flex-1 py-3 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer"
+      >
+        Info
+      </button>
+    </nav>
+
+    <!-- Panel 0: Recipe Shelf (Default) -->
+    <section id="shelf-panel" class="space-y-4">
+      <div class="bg-white p-4 rounded-xl border border-stone-200 shadow-sm space-y-3">
+        <div class="relative">
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search by recipe name or ingredient..."
+            class="w-full pl-9 pr-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C2592B]"
+          />
+          <span class="absolute left-3 top-2.5 text-stone-400 text-sm pointer-events-none">🔍</span>
         </div>
 
-        <!-- Panel 1: Manual Entry Form -->
-        <form id="recipe-form" class="space-y-3">
+        <div id="category-filters" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div id="recipe-list" class="space-y-3"></div>
+    </section>
+
+    <!-- Secondary Panels Container (Add Recipe / Info) -->
+    <section id="secondary-card" class="hidden bg-white p-5 rounded-xl border border-stone-200 shadow-sm">
+      <!-- Sub-toggle inside Add Recipe: Input Manually vs Paste Text -->
+      <div id="add-mode-toggle" class="hidden mb-4 p-1 bg-stone-100 rounded-lg flex gap-1">
+        <button
+          id="subtab-manual"
+          type="button"
+          class="flex-1 py-1.5 text-xs font-semibold rounded-md bg-white text-stone-900 shadow-sm cursor-pointer"
+        >
+          Input Manually
+        </button>
+        <button
+          id="subtab-paste"
+          type="button"
+          class="flex-1 py-1.5 text-xs font-medium rounded-md text-stone-600 hover:text-stone-900 cursor-pointer"
+        >
+          Paste Text
+        </button>
+      </div>
+
+      <!-- Panel 1: Manual Entry Form -->
+      <form id="recipe-form" class="hidden space-y-3">
           <div>
             <label for="title" class="block text-xs font-medium text-stone-600 mb-1">Recipe Name</label>
             <input
@@ -205,29 +242,12 @@
         </div>
       </section>
 
-      <!-- Right Column: Search, Filter & Recipe Shelf -->
-      <section class="md:col-span-7 space-y-4">
-        <div class="bg-white p-4 rounded-xl border border-stone-200 shadow-sm space-y-3">
-          <div class="relative">
-            <input
-              id="search-input"
-              type="search"
-              placeholder="Search by recipe name or ingredient..."
-              class="w-full pl-9 pr-3 py-2 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C2592B]"
-            />
-            <span class="absolute left-3 top-2.5 text-stone-400 text-sm pointer-events-none">🔍</span>
-          </div>
 
-          <div id="category-filters" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <div id="recipe-list" class="space-y-3"></div>
-      </section>
-    </div>
   </div>
 
   <script>
     const STORAGE_KEY = "my_recipe_organizer_v1";
+    const MAX_PINNED = 5;
     const CATEGORIES = ["All", "Mains", "Sides", "Snack", "Stock / Sauces", "Seasonings / Marinades", "Dessert"];
 
     const DEFAULT_RECIPES = [
@@ -262,6 +282,7 @@
           if (Array.isArray(parsed)) {
             return parsed.map((r) => ({
               ...r,
+              pinned: Boolean(r.pinned),
               category: (r.category === "Lunch" || r.category === "Dinner") ? "Mains" : (r.category === "Breakfast" ? "Snack" : r.category)
             }));
           }
@@ -304,23 +325,48 @@
     }
 
     function switchTab(mode) {
-      const panels = {
-        manual: document.getElementById("recipe-form"),
-        paste: document.getElementById("paste-panel"),
-        info: document.getElementById("info-panel")
-      };
+      const shelfPanel = document.getElementById("shelf-panel");
+      const secondaryCard = document.getElementById("secondary-card");
+      const addModeToggle = document.getElementById("add-mode-toggle");
+      const manualForm = document.getElementById("recipe-form");
+      const pastePanel = document.getElementById("paste-panel");
+      const infoPanel = document.getElementById("info-panel");
+      const subManual = document.getElementById("subtab-manual");
+      const subPaste = document.getElementById("subtab-paste");
+
+      const topTab = (mode === "manual" || mode === "paste") ? "add" : mode;
+
+      shelfPanel.classList.toggle("hidden", topTab !== "shelf");
+      secondaryCard.classList.toggle("hidden", topTab === "shelf");
+      addModeToggle.classList.toggle("hidden", topTab !== "add");
+      infoPanel.classList.toggle("hidden", topTab !== "info");
+
+      if (topTab === "add") {
+        const isPaste = mode === "paste";
+        manualForm.classList.toggle("hidden", isPaste);
+        pastePanel.classList.toggle("hidden", !isPaste);
+        subManual.className = !isPaste
+          ? "flex-1 py-1.5 text-xs font-semibold rounded-md bg-white text-stone-900 shadow-sm cursor-pointer"
+          : "flex-1 py-1.5 text-xs font-medium rounded-md text-stone-600 hover:text-stone-900 cursor-pointer";
+        subPaste.className = isPaste
+          ? "flex-1 py-1.5 text-xs font-semibold rounded-md bg-white text-stone-900 shadow-sm cursor-pointer"
+          : "flex-1 py-1.5 text-xs font-medium rounded-md text-stone-600 hover:text-stone-900 cursor-pointer";
+      } else {
+        manualForm.classList.add("hidden");
+        pastePanel.classList.add("hidden");
+      }
+
       const tabs = {
-        manual: document.getElementById("tab-manual"),
-        paste: document.getElementById("tab-paste"),
+        shelf: document.getElementById("tab-shelf"),
+        add: document.getElementById("tab-manual"),
         info: document.getElementById("tab-info")
       };
 
-      Object.keys(panels).forEach((key) => {
-        const isActive = key === mode;
-        panels[key].classList.toggle("hidden", !isActive);
+      Object.keys(tabs).forEach((key) => {
+        const isActive = key === topTab;
         tabs[key].className = isActive
-          ? "flex-1 pb-2.5 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A8492B] cursor-pointer".replace("#A8492B", "#A84920")
-          : "flex-1 pb-2.5 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer";
+          ? "flex-1 py-3 text-sm font-semibold border-b-2 border-[#C2592B] text-[#A84920] cursor-pointer"
+          : "flex-1 py-3 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 cursor-pointer";
       });
     }
 
@@ -389,16 +435,23 @@
 
     function getFilteredRecipes() {
       const q = searchQuery.trim().toLowerCase();
-      return recipes.filter((recipe) => {
-        const matchesCategory = activeCategory === "All" || recipe.category === activeCategory;
-        if (!matchesCategory) return false;
-        if (!q) return true;
+      return recipes
+        .filter((recipe) => {
+          const matchesCategory = activeCategory === "All" || recipe.category === activeCategory;
+          if (!matchesCategory) return false;
+          if (!q) return true;
 
-        const inTitle = recipe.title.toLowerCase().includes(q);
-        const inIngredients = recipe.ingredients.some((ing) => ing.toLowerCase().includes(q));
-        const inCategory = recipe.category.toLowerCase().includes(q);
-        return inTitle || inIngredients || inCategory;
-      });
+          const inTitle = recipe.title.toLowerCase().includes(q);
+          const inIngredients = recipe.ingredients.some((ing) => ing.toLowerCase().includes(q));
+          const inCategory = recipe.category.toLowerCase().includes(q);
+          return inTitle || inIngredients || inCategory;
+        })
+        .sort((a, b) => {
+          if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+            return a.pinned ? -1 : 1;
+          }
+          return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+        });
     }
 
     function renderFilters() {
@@ -451,9 +504,16 @@
             class="toggle-btn w-full text-left px-5 py-4 flex items-center justify-between hover:bg-stone-50 transition-colors cursor-pointer"
           >
             <div>
-              <span class="inline-block text-xs font-medium px-2 py-0.5 rounded bg-stone-100 text-stone-600 mb-1">
-                ${escapeHtml(recipe.category)}
-              </span>
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="inline-block text-xs font-medium px-2 py-0.5 rounded bg-stone-100 text-stone-600">
+                  ${escapeHtml(recipe.category)}
+                </span>
+                ${
+                  recipe.pinned
+                    ? `<span class="inline-block text-xs font-medium px-2 py-0.5 rounded bg-[#F3E5D8] text-[#9A431E]">📌 Pinned</span>`
+                    : ""
+                }
+              </div>
               <h3 class="font-display text-lg font-semibold text-stone-900">${escapeHtml(recipe.title)}</h3>
             </div>
             <span class="text-stone-400 text-sm font-medium">${isOpen ? "Hide ▲" : "View ▼"}</span>
@@ -495,6 +555,13 @@
                 ${formatStepsHtml(recipe.steps, recipe.id)}
               </div>
               <div class="pt-2 flex justify-end items-center gap-4">
+                <button
+                  type="button"
+                  data-pin-id="${recipe.id}"
+                  class="pin-btn text-xs font-medium text-stone-600 hover:text-stone-900 hover:underline cursor-pointer mr-auto"
+                >
+                  ${recipe.pinned ? "Unpin" : "📌 Pin to top"}
+                </button>
                 <button
                   type="button"
                   data-edit-id="${recipe.id}"
@@ -551,6 +618,25 @@
           const val = Number(btn.getAttribute("data-scale-val"));
           scaleById[id] = val;
           renderRecipes();
+        });
+      });
+
+      document.querySelectorAll(".pin-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.getAttribute("data-pin-id"));
+          const recipe = recipes.find((r) => r.id === id);
+          if (!recipe) return;
+          if (!recipe.pinned) {
+            const pinnedCount = recipes.filter((r) => r.pinned).length;
+            if (pinnedCount >= MAX_PINNED) {
+              showStatus(`You can pin up to ${MAX_PINNED} recipes at a time. Unpin one first.`, true);
+              return;
+            }
+          }
+          recipe.pinned = !recipe.pinned;
+          saveRecipes();
+          renderRecipes();
+          showStatus(recipe.pinned ? `Pinned "${recipe.title}" to the top.` : `Unpinned "${recipe.title}".`);
         });
       });
 
@@ -726,9 +812,11 @@
     }
 
     // Event Listeners
+    document.getElementById("tab-shelf").addEventListener("click", () => switchTab("shelf"));
     document.getElementById("tab-manual").addEventListener("click", () => switchTab("manual"));
-    document.getElementById("tab-paste").addEventListener("click", () => switchTab("paste"));
     document.getElementById("tab-info").addEventListener("click", () => switchTab("info"));
+    document.getElementById("subtab-manual").addEventListener("click", () => switchTab("manual"));
+    document.getElementById("subtab-paste").addEventListener("click", () => switchTab("paste"));
 
     document.getElementById("parse-btn").addEventListener("click", () => {
       const raw = document.getElementById("paste-input").value;
@@ -791,6 +879,7 @@
               existingTitles.add(normTitle);
               recipes.unshift({
                 id: newId,
+                pinned: Boolean(item.pinned),
                 title: item.title,
                 category: (item.category === "Lunch" || item.category === "Dinner") ? "Mains" : (item.category === "Breakfast" ? "Snack" : (item.category || "Mains")),
                 ingredients: item.ingredients,
@@ -837,6 +926,7 @@
 
     document.getElementById("cancel-edit-btn").addEventListener("click", () => {
       resetEditState();
+      switchTab("shelf");
       showStatus("Edit cancelled.");
     });
 
@@ -858,12 +948,13 @@
       if (editingId !== null) {
         const index = recipes.findIndex((r) => r.id === editingId);
         if (index !== -1) {
-          recipes[index] = { id: editingId, title, category, ingredients, steps };
+          recipes[index] = { ...recipes[index], id: editingId, title, category, ingredients, steps };
           selectedId = editingId;
         }
         saveRecipes();
         resetEditState();
         renderRecipes();
+        switchTab("shelf");
         showStatus(`Updated "${title}"!`);
         return;
       }
@@ -885,6 +976,7 @@
       resetEditState();
       renderFilters();
       renderRecipes();
+      switchTab("shelf");
       showStatus(`Added "${title}" to your shelf!`);
     });
 
