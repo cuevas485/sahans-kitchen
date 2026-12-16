@@ -370,26 +370,37 @@
       });
     }
 
+    function stripMarkdownAndEmojis(str) {
+      return str
+        .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "")
+        .replace(/^#+\s*/, "")
+        .replace(/\*\*(.*?)\*\*/g, "$1")
+        .replace(/__(.*?)__/g, "$1")
+        .replace(/\*(.*?)\*/g, "$1")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
     // Parse pasted or uploaded plain-text recipes into title, ingredients, and steps
     function parseRecipeText(rawText) {
       const lines = rawText
         .split(/\r?\n/)
         .map((line) => line.trim())
-        .filter((line) => line.length > 0);
+        .filter((line) => line.length > 0 && !/^[-_*]{3,}$/.test(line));
 
       if (lines.length === 0) return null;
 
-      const title = lines[0].replace(/^#+\s*/, "");
+      const title = stripMarkdownAndEmojis(lines[0]);
       let mode = "unknown";
       const ingredients = [];
       const steps = [];
 
       const isStepHeader = (l) => {
-        const norm = l.toLowerCase().replace(/[:#*]/g, "").trim();
+        const norm = stripMarkdownAndEmojis(l).toLowerCase().replace(/[:#*]/g, "").trim();
         return norm === "instructions" || norm === "steps" || norm === "directions" || norm === "method";
       };
       const isIngredientHeader = (l) => {
-        const norm = l.toLowerCase().replace(/[:#*]/g, "").trim();
+        const norm = stripMarkdownAndEmojis(l).toLowerCase().replace(/[:#*]/g, "").trim();
         return norm === "ingredients" || norm === "ingredient";
       };
       const hasStepHeaderLater = lines.slice(1).some(isStepHeader);
@@ -406,12 +417,16 @@
           continue;
         }
 
-        const cleanedLine = line.replace(/^[-*•]\s+/, "");
+        const hasBullet = /^[-*•]\s+/.test(line);
+        const withoutBullet = line.replace(/^[-*•]\s+/, "");
+        const cleanedLine = stripMarkdownAndEmojis(withoutBullet);
+        if (!cleanedLine) continue;
+
         if (mode === "ingredients") {
           ingredients.push(cleanedLine);
         } else if (mode === "steps") {
-          steps.push(cleanedLine);
-        } else if (hasStepHeaderLater || /^[-*•]/.test(line) || /^[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(cleanedLine)) {
+          steps.push(hasBullet ? `• ${cleanedLine}` : cleanedLine);
+        } else if (hasStepHeaderLater || hasBullet || /^[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(cleanedLine)) {
           ingredients.push(cleanedLine);
         } else {
           steps.push(cleanedLine);
@@ -537,6 +552,12 @@
                 </div>
                 <ul class="space-y-1">
                   ${recipe.ingredients.map((item, idx) => {
+                    const trimmed = item.trim();
+                    const isSubheading = /:\s*$/.test(trimmed) && !/^[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(trimmed);
+                    if (isSubheading) {
+                      const label = trimmed.replace(/:$/, "");
+                      return `<li class="pt-2.5 pb-0.5 text-xs font-semibold uppercase tracking-wide text-[#9A431E]">${escapeHtml(label)}</li>`;
+                    }
                     const ingKey = `${recipe.id}:${idx}`;
                     const isChecked = !!checkedIngredients[ingKey];
                     const textCls = isChecked ? "line-through text-stone-400" : "text-stone-700";
