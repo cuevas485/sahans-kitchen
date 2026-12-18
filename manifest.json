@@ -1,0 +1,24 @@
+{
+  "name": "Sahan's Kitchen",
+  "short_name": "Sahan's",
+  "description": "Your personal recipe shelf \u2014 save, scale, and cook anytime.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF6F0",
+  "theme_color": "#C2592B",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
