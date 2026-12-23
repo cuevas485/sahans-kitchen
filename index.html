@@ -377,6 +377,8 @@
 
     function stripMarkdownAndEmojis(str) {
       return str
+        .replace(/[\u200B-\u200D\uFEFF]/g, "")
+        .replace(/\u00A0/g, " ")
         .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "")
         .replace(/^#+\s*/, "")
         .replace(/\*\*(.*?)\*\*/g, "$1")
@@ -401,11 +403,11 @@
       const steps = [];
 
       const isStepHeader = (l) => {
-        const norm = stripMarkdownAndEmojis(l).toLowerCase().replace(/[:#*]/g, "").trim();
-        return norm === "instructions" || norm === "steps" || norm === "directions" || norm === "method";
+        const norm = stripMarkdownAndEmojis(l).toLowerCase().replace(/[^a-z\s]/g, "").trim();
+        return norm === "instructions" || norm === "instruction" || norm === "steps" || norm === "step" || norm === "directions" || norm === "direction" || norm === "method" || norm === "preparation";
       };
       const isIngredientHeader = (l) => {
-        const norm = stripMarkdownAndEmojis(l).toLowerCase().replace(/[:#*]/g, "").trim();
+        const norm = stripMarkdownAndEmojis(l).toLowerCase().replace(/[^a-z\s]/g, "").trim();
         return norm === "ingredients" || norm === "ingredient";
       };
       const hasStepHeaderLater = lines.slice(1).some(isStepHeader);
